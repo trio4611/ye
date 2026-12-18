@@ -47,15 +47,17 @@
 </div>
 <div id="gifView" hidden>
   <div class="panel wide">
-    <h2>Photo to GIF</h2>
-    <p class="msg left">Pick one photo for a GIF, or several to make an animated slideshow. Everything runs in your browser; nothing is uploaded.</p>
-    <input id="gifFiles" type="file" accept="image/*" multiple>
-    <label class="row">Frame delay (ms)<input id="gifDelay" type="number" min="20" max="5000" value="600"></label>
-    <label class="row">Max width (px)<input id="gifWidth" type="number" min="64" max="1200" value="480"></label>
+    <h2>Photo / Video to GIF</h2>
+    <p class="msg left">Pick one photo, several photos (animated slideshow), or one video. Everything runs in your browser; nothing is uploaded. GIF allows 256 colours per frame, so the tool uses full original resolution and an adaptive palette with dithering to keep it as close to the source as the format allows.</p>
+    <input id="gifFiles" type="file" accept="image/*,video/*" multiple>
+    <label class="row">Width in px (empty = original size)<input id="gifWidth" type="number" min="16" max="4096" placeholder="original"></label>
+    <label class="row">Photos: delay per photo (ms)<input id="gifDelay" type="number" min="20" max="10000" value="800"></label>
+    <label class="row">Video: frames per second<input id="gifFps" type="number" min="1" max="30" value="15"></label>
+    <label class="row">Video: max seconds<input id="gifSecs" type="number" min="1" max="60" value="10"></label>
     <button id="gifGo" type="button">Convert to GIF</button>
     <p class="msg" id="gifMsg"></p>
     <img id="gifOut" alt="Generated GIF" hidden>
-    <a id="gifDl" class="cta" download="photo.gif" hidden>Download GIF</a>
+    <a id="gifDl" class="cta" download="converted.gif" hidden>Download GIF</a>
   </div>
 </div>
 </main>

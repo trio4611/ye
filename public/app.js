@@ -1,4 +1,4 @@
-import { encodeGif } from '/gif.js';
+import { GifWriter, newHistogram, addToHistogram, buildPalette, quantizeFrame } from '/gif.js';
 const $ = id => document.getElementById(id);
 let loggedIn = false;
 async function api(url, opts = {}) {
@@ -126,35 +126,94 @@ const loadImg = file => new Promise((res, rej) => {
   i.onerror = () => rej(new Error('Could not read ' + file.name));
   i.src = url;
 });
+const loadVideo = file => new Promise((res, rej) => {
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto';
+  v.onloadeddata = () => res(v);
+  v.onerror = () => rej(new Error('Could not read this video (format not supported by your browser).'));
+  v.src = URL.createObjectURL(file);
+});
+const seek = (v, t) => new Promise(res => { v.onseeked = () => res(); v.currentTime = t; });
+const tick = () => new Promise(r => setTimeout(r));
+function show(bytes, w, h, n) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'image/gif' }));
+  const out = $('gifOut');
+  if (out.dataset.url) URL.revokeObjectURL(out.dataset.url);
+  out.dataset.url = url; out.src = url; out.hidden = false;
+  $('gifDl').href = url; $('gifDl').hidden = false;
+  $('gifMsg').textContent = `Done: ${n} frame(s), ${w}x${h}, ${(bytes.length / 1048576).toFixed(1)} MB.`;
+}
+async function photosToGif(files) {
+  const imgs = [];
+  for (const f of files) imgs.push(await loadImg(f));
+  const first = imgs[0];
+  const req = +$('gifWidth').value;
+  const w = Math.max(16, Math.min(4096, req || first.naturalWidth));
+  const h = Math.round(w * first.naturalHeight / first.naturalWidth);
+  if (w * h * imgs.length > 150e6) throw new Error('Too large for the browser: use fewer photos or a smaller width.');
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const gw = new GifWriter(w, h, null);
+  const delay = +$('gifDelay').value || 800;
+  for (let i = 0; i < imgs.length; i++) {
+    $('gifMsg').textContent = `Encoding photo ${i + 1} of ${imgs.length}...`;
+    const im = imgs[i];
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+    const s = Math.min(w / im.naturalWidth, h / im.naturalHeight);
+    const dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+    ctx.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    const data = ctx.getImageData(0, 0, w, h).data;
+    const hist = newHistogram(); addToHistogram(hist, data, Math.max(1, Math.floor(w * h / 400000)));
+    const pal = buildPalette(hist);
+    gw.addFrame(quantizeFrame(data, w, h, pal), delay, pal);
+    await tick();
+  }
+  show(gw.finish(), w, h, imgs.length);
+}
+async function videoToGif(file) {
+  const v = await loadVideo(file);
+  const req = +$('gifWidth').value;
+  const w = Math.max(16, Math.min(4096, req || v.videoWidth));
+  const h = Math.round(w * v.videoHeight / v.videoWidth);
+  const fps = Math.max(1, Math.min(30, +$('gifFps').value || 15));
+  const dur = Math.min(v.duration || 0, Math.max(1, +$('gifSecs').value || 10));
+  const n = Math.max(1, Math.floor(dur * fps));
+  if (w * h * n > 400e6) throw new Error('Too large for the browser: lower the width, fps or seconds.');
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  const grab = async i => { await seek(v, Math.min(i / fps, Math.max(0, v.duration - 0.05))); ctx.drawImage(v, 0, 0, w, h); return ctx.getImageData(0, 0, w, h).data; };
+  // Pass 1: one shared palette from the whole clip (avoids flicker).
+  const hist = newHistogram();
+  for (let i = 0; i < n; i++) {
+    $('gifMsg').textContent = `Analysing colours ${i + 1}/${n}...`;
+    addToHistogram(hist, await grab(i), Math.max(1, Math.floor(w * h / 60000)));
+  }
+  const pal = buildPalette(hist);
+  const gw = new GifWriter(w, h, pal);
+  for (let i = 0; i < n; i++) {
+    $('gifMsg').textContent = `Encoding frame ${i + 1}/${n}...`;
+    gw.addFrame(quantizeFrame(await grab(i), w, h, pal), 1000 / fps, null);
+    await tick();
+  }
+  URL.revokeObjectURL(v.src);
+  show(gw.finish(), w, h, n);
+}
 $('gifGo').onclick = async () => {
   const files = [...$('gifFiles').files];
   const msg = $('gifMsg');
-  if (!files.length) { msg.textContent = 'Choose at least one photo.'; return; }
-  if (files.length > 30) { msg.textContent = 'Up to 30 photos.'; return; }
-  $('gifGo').disabled = true; msg.textContent = 'Converting...';
+  if (!files.length) { msg.textContent = 'Choose a photo or video.'; return; }
+  $('gifGo').disabled = true;
   try {
-    const imgs = [];
-    for (const f of files) imgs.push(await loadImg(f));
-    const maxW = Math.min(1200, Math.max(64, +$('gifWidth').value || 480));
-    const w = Math.min(maxW, imgs[0].naturalWidth);
-    const h = Math.round(w * imgs[0].naturalHeight / imgs[0].naturalWidth);
-    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-    const ctx = cv.getContext('2d', { willReadFrequently: true });
-    const frames = [];
-    for (const im of imgs) {
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
-      const s = Math.min(w / im.naturalWidth, h / im.naturalHeight);
-      const dw = im.naturalWidth * s, dh = im.naturalHeight * s;
-      ctx.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
-      frames.push(ctx.getImageData(0, 0, w, h).data.slice());
-      await new Promise(r => setTimeout(r));
+    const video = files.find(f => f.type.startsWith('video/'));
+    if (video) await videoToGif(video);
+    else {
+      const imgs = files.filter(f => f.type.startsWith('image/'));
+      if (!imgs.length) throw new Error('Unsupported file type.');
+      if (imgs.length > 30) throw new Error('Up to 30 photos.');
+      await photosToGif(imgs);
     }
-    const bytes = encodeGif(frames, w, h, +$('gifDelay').value || 600);
-    const url = URL.createObjectURL(new Blob([bytes], { type: 'image/gif' }));
-    if ($('gifOut').dataset.url) URL.revokeObjectURL($('gifOut').dataset.url);
-    $('gifOut').dataset.url = url; $('gifOut').src = url; $('gifOut').hidden = false;
-    $('gifDl').href = url; $('gifDl').hidden = false;
-    msg.textContent = `Done: ${frames.length} frame(s), ${w}x${h}, ${(bytes.length / 1024).toFixed(0)} KB.`;
   } catch (e) { msg.textContent = e.message; }
   $('gifGo').disabled = false;
 };
