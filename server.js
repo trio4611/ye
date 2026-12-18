@@ -19,6 +19,14 @@ const DATA_DIR = path.join(__dirname, 'data');
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
+// First start with an empty data dir: copy the bundled photos so the gallery is not blank.
+const SEED_DIR = path.join(__dirname, 'seed');
+if (!fs.existsSync(path.join(DATA_DIR, 'photos.json')) && fs.existsSync(path.join(SEED_DIR, 'photos.json'))) {
+  const seedUploads = path.join(SEED_DIR, 'uploads');
+  for (const f of fs.readdirSync(seedUploads)) fs.copyFileSync(path.join(seedUploads, f), path.join(UPLOAD_DIR, f));
+  fs.copyFileSync(path.join(SEED_DIR, 'photos.json'), path.join(DATA_DIR, 'photos.json'));
+}
+
 const username = process.env.ADMIN_USERNAME;
 const password = process.env.ADMIN_PASSWORD;
 const sessionSecret = process.env.SESSION_SECRET;
