@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADAMIN fanpage</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>ADAMIN</h1>
+  <button id="authBtn" type="button">ADMIN</button>
+</header>
+<main>
+  <form id="loginForm" class="panel" hidden>
+    <h2>Admin sign in</h2>
+    <input name="username" placeholder="Username" autocomplete="username" required>
+    <input name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button type="submit">Sign in</button>
+    <p class="msg" id="loginMsg"></p>
+  </form>
+  <form id="uploadForm" class="panel" hidden>
+    <h2>Add photo</h2>
+    <input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required>
+    <input name="caption" placeholder="Caption" maxlength="100">
+    <input name="alt" placeholder="Alt text" maxlength="160">
+    <button type="submit">Upload</button>
+    <p class="msg" id="uploadMsg"></p>
+  </form>
+  <section id="gallery" class="gallery"></section>
+  <p id="empty" class="msg" hidden>No photos yet.</p>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
