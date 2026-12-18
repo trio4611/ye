@@ -19,7 +19,8 @@ async function load() {
     img.onkeydown = e => { if (e.key === 'Enter') img.click(); };
     const c = document.createElement('figcaption');
     c.textContent = p.caption;
-    f.append(img, c);
+    const w = document.createElement('div'); w.className = 'imgwrap'; w.append(img);
+    f.append(w, c);
     if (loggedIn) {
       const a = document.createElement('div'); a.className = 'actions';
       const e = document.createElement('button'); e.textContent = 'Edit caption';
@@ -37,6 +38,7 @@ async function load() {
       a.append(e, d); f.append(a);
     }
     g.append(f);
+    addEffects(f);
   }
 }
 function render() {
@@ -75,4 +77,39 @@ function openLightbox(src, alt, caption) {
   const onKey = e => { if (e.key === 'Escape') close(); };
   o.onclick = close; document.addEventListener('keydown', onKey);
   o.append(i, c); document.body.append(o);
+}
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fine = matchMedia('(pointer: fine)').matches;
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+}), { threshold: .1 });
+function addEffects(f) {
+  io.observe(f);
+  if (reduce || !fine) return;
+  f.addEventListener('mousemove', e => {
+    const r = f.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    f.classList.add('tilt');
+    f.style.setProperty('--mx', x * 100 + '%'); f.style.setProperty('--my', y * 100 + '%');
+    f.style.transform = `rotateY(${(x - .5) * 12}deg) rotateX(${(.5 - y) * 12}deg) translateY(-4px)`;
+  });
+  f.addEventListener('mouseleave', () => { f.style.transform = ''; });
+}
+addEventListener('scroll', () => $('nav').classList.toggle('scrolled', scrollY > 10), { passive: true });
+if (!reduce && fine) {
+  const glow = document.querySelector('.glow');
+  const orbs = [...document.querySelectorAll('.orb')];
+  addEventListener('mousemove', e => {
+    glow.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+    const dx = e.clientX / innerWidth - .5, dy = e.clientY / innerHeight - .5;
+    orbs.forEach(o => { const d = +o.dataset.depth; o.style.transform = `translate(${dx * d * 3}px,${dy * d * 3}px)`; });
+  });
+  document.querySelectorAll('button, .cta').forEach(b => {
+    b.addEventListener('mousemove', e => {
+      const r = b.getBoundingClientRect();
+      b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .25}px,${(e.clientY - r.top - r.height / 2) * .25}px)`;
+    });
+    b.addEventListener('mouseleave', () => { b.style.transform = ''; });
+  });
 }
