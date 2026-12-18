@@ -1,3 +1,4 @@
+import { encodeGif } from '/gif.js';
 const $ = id => document.getElementById(id);
 let loggedIn = false;
 async function api(url, opts = {}) {
@@ -113,3 +114,48 @@ if (!reduce && fine) {
     b.addEventListener('mouseleave', () => { b.style.transform = ''; });
   });
 }
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t));
+  for (const id of ['galleryView', 'gifView']) $(id).hidden = id !== t.dataset.tab;
+  if (t.dataset.tab === 'gifView') document.querySelector('main').scrollIntoView({ behavior: 'smooth' });
+}));
+const loadImg = file => new Promise((res, rej) => {
+  const url = URL.createObjectURL(file), i = new Image();
+  i.onload = () => { URL.revokeObjectURL(url); res(i); };
+  i.onerror = () => rej(new Error('Could not read ' + file.name));
+  i.src = url;
+});
+$('gifGo').onclick = async () => {
+  const files = [...$('gifFiles').files];
+  const msg = $('gifMsg');
+  if (!files.length) { msg.textContent = 'Choose at least one photo.'; return; }
+  if (files.length > 30) { msg.textContent = 'Up to 30 photos.'; return; }
+  $('gifGo').disabled = true; msg.textContent = 'Converting...';
+  try {
+    const imgs = [];
+    for (const f of files) imgs.push(await loadImg(f));
+    const maxW = Math.min(1200, Math.max(64, +$('gifWidth').value || 480));
+    const w = Math.min(maxW, imgs[0].naturalWidth);
+    const h = Math.round(w * imgs[0].naturalHeight / imgs[0].naturalWidth);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    const frames = [];
+    for (const im of imgs) {
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      const s = Math.min(w / im.naturalWidth, h / im.naturalHeight);
+      const dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+      ctx.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      frames.push(ctx.getImageData(0, 0, w, h).data.slice());
+      await new Promise(r => setTimeout(r));
+    }
+    const bytes = encodeGif(frames, w, h, +$('gifDelay').value || 600);
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'image/gif' }));
+    if ($('gifOut').dataset.url) URL.revokeObjectURL($('gifOut').dataset.url);
+    $('gifOut').dataset.url = url; $('gifOut').src = url; $('gifOut').hidden = false;
+    $('gifDl').href = url; $('gifDl').hidden = false;
+    msg.textContent = `Done: ${frames.length} frame(s), ${w}x${h}, ${(bytes.length / 1024).toFixed(0)} KB.`;
+  } catch (e) { msg.textContent = e.message; }
+  $('gifGo').disabled = false;
+};
+document.querySelector('.cta').addEventListener('click', () => document.querySelector('[data-tab="galleryView"]').click());

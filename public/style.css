@@ -54,3 +54,14 @@ figcaption{padding:14px 16px;font-weight:500}
 @keyframes fade{from{opacity:0}}
 @keyframes pop{from{transform:scale(.94);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}figure{opacity:1;transform:none}}
+.tabs{display:flex;gap:6px}
+.tab{background:transparent;color:var(--mut);border:1px solid transparent}
+.tab.active{color:#fff;background:rgba(255,255,255,.08);border-color:var(--line)}
+.panel.wide{max-width:560px}
+.msg.left{text-align:left;margin:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--mut)}
+.row input{width:110px}
+#gifOut{max-width:100%;border-radius:12px;border:1px solid var(--line)}
+#gifDl{text-align:center}
+#gifView[hidden],#galleryView[hidden],#gifOut[hidden],#gifDl[hidden]{display:none}
+@media(max-width:640px){header{padding:12px 14px;gap:8px}.brand{display:none}}

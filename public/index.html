@@ -14,6 +14,7 @@
 <div class="topbar">MADE BY ZETI</div>
 <header id="nav">
   <a class="brand" href="/">ADAMIN</a>
+  <nav class="tabs"><button class="tab active" data-tab="galleryView" type="button">Gallery</button><button class="tab" data-tab="gifView" type="button">GIF Converter</button></nav>
   <button id="authBtn" type="button">ADMIN</button>
 </header>
 <section class="hero">
@@ -25,6 +26,7 @@
   <a class="cta" href="#gallery">View gallery</a>
 </section>
 <main>
+<div id="galleryView">
   <form id="loginForm" class="panel" hidden>
     <h2>Admin sign in</h2>
     <input name="username" placeholder="Username" autocomplete="username" required>
@@ -42,7 +44,21 @@
   </form>
   <section id="gallery" class="gallery"></section>
   <p id="empty" class="msg" hidden>No photos yet.</p>
+</div>
+<div id="gifView" hidden>
+  <div class="panel wide">
+    <h2>Photo to GIF</h2>
+    <p class="msg left">Pick one photo for a GIF, or several to make an animated slideshow. Everything runs in your browser; nothing is uploaded.</p>
+    <input id="gifFiles" type="file" accept="image/*" multiple>
+    <label class="row">Frame delay (ms)<input id="gifDelay" type="number" min="20" max="5000" value="600"></label>
+    <label class="row">Max width (px)<input id="gifWidth" type="number" min="64" max="1200" value="480"></label>
+    <button id="gifGo" type="button">Convert to GIF</button>
+    <p class="msg" id="gifMsg"></p>
+    <img id="gifOut" alt="Generated GIF" hidden>
+    <a id="gifDl" class="cta" download="photo.gif" hidden>Download GIF</a>
+  </div>
+</div>
 </main>
-<script src="/app.js"></script>
+<script type="module" src="/app.js"></script>
 </body>
 </html>
